@@ -17,6 +17,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "chart.js": "^4.4.0",
         "sqlite3": "^6.0.1"
     }
 }
