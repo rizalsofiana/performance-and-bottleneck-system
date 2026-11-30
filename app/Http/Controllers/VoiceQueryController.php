@@ -60,21 +60,35 @@ class VoiceQueryController extends Controller
         }
 
         $payload = $response->json() ?? [];
-        $results = $payload['results'] ?? [];
+
+        // n8n bisa membalas 2 bentuk:
+        // 1. Array polos hasil query SQL langsung: [{...}, {...}]
+        // 2. Object berbungkus: { parsed_intent, query_params, results: [...] }
+        // Normalisasi di sini agar frontend selalu menerima bentuk yang konsisten.
+        if (is_array($payload) && array_is_list($payload)) {
+            $results = $payload;
+            $parsedIntent = null;
+            $queryParams = null;
+        } else {
+            $results = $payload['results'] ?? $payload['data'] ?? [];
+            $parsedIntent = $payload['parsed_intent'] ?? null;
+            $queryParams = $payload['query_params'] ?? null;
+        }
+
         $resultCount = is_countable($results) ? count($results) : null;
 
         VoiceQueryLog::create([
             'user_id' => $user->id,
             'raw_transcript' => $validated['transcript'],
-            'parsed_intent' => $payload['parsed_intent'] ?? null,
-            'query_params' => $payload['query_params'] ?? null,
+            'parsed_intent' => $parsedIntent,
+            'query_params' => $queryParams,
             'result_count' => $resultCount,
             'created_at' => now(),
         ]);
 
         return response()->json([
-            'parsed_intent' => $payload['parsed_intent'] ?? null,
-            'query_params' => $payload['query_params'] ?? null,
+            'parsed_intent' => $parsedIntent,
+            'query_params' => $queryParams,
             'results' => $results,
             'result_count' => $resultCount,
         ]);
