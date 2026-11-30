@@ -69,6 +69,52 @@ class VoiceQueryControllerTest extends TestCase
         $this->assertSame(1, VoiceQueryLog::count());
     }
 
+    public function test_director_can_send_transcript_when_n8n_returns_plain_array(): void
+    {
+        config(['services.n8n.voice_webhook_url' => 'http://localhost:5678/webhook-test/hr-voice-report']);
+
+        Http::fake([
+            'localhost:5678/*' => Http::response([
+                [
+                    'employee_name' => 'Budi Santoso',
+                    'department' => 'Operasional',
+                    'task_title' => 'Rekonsiliasi laporan',
+                    'due_date' => '2026-11-20',
+                    'days_late' => 10,
+                ],
+                [
+                    'employee_name' => 'Siti Aminah',
+                    'department' => 'Keuangan',
+                    'task_title' => 'Audit kas kecil',
+                    'due_date' => '2026-11-22',
+                    'days_late' => 8,
+                ],
+            ], 200),
+        ]);
+
+        $employee = Employee::factory()->create();
+        $director = User::factory()->create(['role' => 'director', 'employee_id' => $employee->id]);
+
+        $response = $this->actingAs($director)->postJson('/voice-query', [
+            'transcript' => 'tampilkan tugas overdue minggu ini',
+        ]);
+
+        $response->assertOk();
+        $response->assertJson([
+            'parsed_intent' => null,
+            'result_count' => 2,
+        ]);
+        $response->assertJsonCount(2, 'results');
+        $response->assertJsonPath('results.0.employee_name', 'Budi Santoso');
+
+        $this->assertDatabaseHas('voice_query_logs', [
+            'user_id' => $director->id,
+            'raw_transcript' => 'tampilkan tugas overdue minggu ini',
+            'parsed_intent' => null,
+            'result_count' => 2,
+        ]);
+    }
+
     public function test_handles_n8n_connection_failure_gracefully(): void
     {
         config(['services.n8n.voice_webhook_url' => 'http://localhost:5678/webhook-test/hr-voice-report']);
