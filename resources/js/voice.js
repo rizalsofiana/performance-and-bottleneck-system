@@ -1,3 +1,5 @@
+import { Chart } from 'chart.js';
+
 function getCsrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
@@ -12,45 +14,88 @@ function setTranscript(text) {
     if (transcriptEl) transcriptEl.textContent = text ? `"${text}"` : '';
 }
 
-function renderResultTable(results) {
-    const wrapper = document.getElementById('voice-result');
-    const table = document.getElementById('voice-result-table');
-    if (!wrapper || !table) return;
+let bottleneckChartInstance = null;
 
-    const thead = table.querySelector('thead');
-    const tbody = table.querySelector('tbody');
-    thead.innerHTML = '';
-    tbody.innerHTML = '';
+function renderVoiceReport(items, transcriptText) {
+    const container = document.getElementById('report-result');
+    if (!container) return;
 
-    if (!Array.isArray(results) || results.length === 0) {
-        wrapper.classList.remove('hidden');
-        tbody.innerHTML = '<tr><td class="py-2 text-gray-400">Tidak ada data yang cocok dengan perintah tersebut.</td></tr>';
+    if (!Array.isArray(items) || items.length === 0) {
+        container.innerHTML = `<p class="text-sm text-gray-600">Tidak ada tugas yang cocok untuk perintah: "${transcriptText}".</p>`;
+        renderDepartmentChart([]);
         return;
     }
 
-    const columns = Object.keys(results[0]);
+    const rowsHtml = items.map((row) => `
+        <tr class="border-b">
+            <td class="p-2">${row.employee_name ?? '-'}</td>
+            <td class="p-2">${row.department ?? '-'}</td>
+            <td class="p-2">${row.task_title ?? '-'}</td>
+            <td class="p-2">${row.due_date ?? '-'}</td>
+            <td class="p-2 font-semibold text-red-600">${row.days_late ?? 0} hari</td>
+        </tr>
+    `).join('');
 
-    const headRow = document.createElement('tr');
-    columns.forEach((col) => {
-        const th = document.createElement('th');
-        th.className = 'py-2 pr-4 text-left text-gray-500';
-        th.textContent = col;
-        headRow.appendChild(th);
+    container.innerHTML = `
+        <div class="text-sm text-gray-700 mb-2">
+            Menampilkan <strong>${items.length}</strong> tugas terlambat untuk perintah: "<em>${transcriptText}</em>"
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border text-sm">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="p-2">Karyawan</th>
+                        <th class="p-2">Divisi</th>
+                        <th class="p-2">Judul Tugas</th>
+                        <th class="p-2">Deadline</th>
+                        <th class="p-2">Keterlambatan</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        </div>
+    `;
+
+    renderDepartmentChart(items);
+}
+
+function renderDepartmentChart(items) {
+    const canvas = document.getElementById('bottleneckChart');
+    if (!canvas) return;
+
+    const countByDept = {};
+    items.forEach((item) => {
+        const dept = item.department || 'Lainnya';
+        countByDept[dept] = (countByDept[dept] || 0) + 1;
     });
-    thead.appendChild(headRow);
 
-    results.forEach((row) => {
-        const tr = document.createElement('tr');
-        columns.forEach((col) => {
-            const td = document.createElement('td');
-            td.className = 'py-2 pr-4';
-            td.textContent = row[col] ?? '-';
-            tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
+    const labels = Object.keys(countByDept);
+    const values = Object.values(countByDept);
+
+    if (bottleneckChartInstance) {
+        bottleneckChartInstance.destroy();
+    }
+
+    bottleneckChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: 'Jumlah Task Terlambat',
+                    data: values,
+                    backgroundColor: '#ef4444',
+                    borderWidth: 1,
+                },
+            ],
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 } },
+            },
+        },
     });
-
-    wrapper.classList.remove('hidden');
 }
 
 async function sendTranscriptToServer(transcript) {
@@ -126,7 +171,7 @@ export function initVoiceCommand() {
             const intentEl = document.getElementById('voice-intent');
             if (intentEl) intentEl.textContent = payload.parsed_intent ?? '-';
 
-            renderResultTable(payload.results ?? []);
+            renderVoiceReport(payload.results ?? [], transcript);
         } catch (error) {
             setStatus(error.message);
         }

@@ -20,11 +20,9 @@
             <p id="voice-transcript" class="text-sm text-gray-800 font-medium mt-1"></p>
             <p class="text-xs text-gray-400 mt-1">Intent terdeteksi: <span id="voice-intent">-</span></p>
 
-            <div id="voice-result" class="mt-4 overflow-x-auto hidden">
-                <table id="voice-result-table" class="w-full text-sm">
-                    <thead></thead>
-                    <tbody></tbody>
-                </table>
+            <div id="report-result" class="mt-4"></div>
+            <div class="mt-6">
+                <canvas id="bottleneckChart" height="100"></canvas>
             </div>
         </div>
     @endif
