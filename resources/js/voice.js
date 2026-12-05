@@ -22,23 +22,41 @@ function renderVoiceReport(items, transcriptText) {
 
     if (!Array.isArray(items) || items.length === 0) {
         container.innerHTML = `<p class="text-sm text-gray-600">Tidak ada tugas yang cocok untuk perintah: "${transcriptText}".</p>`;
-        renderDepartmentChart([]);
+        if (typeof renderDepartmentChart === 'function') {
+            renderDepartmentChart([]);
+        }
         return;
     }
 
-    const rowsHtml = items.map((row) => `
-        <tr class="border-b">
-            <td class="p-2">${row.employee_name ?? '-'}</td>
-            <td class="p-2">${row.department ?? '-'}</td>
-            <td class="p-2">${row.task_title ?? '-'}</td>
-            <td class="p-2">${row.due_date ?? '-'}</td>
-            <td class="p-2 font-semibold text-red-600">${row.days_late ?? 0} hari</td>
-        </tr>
-    `).join('');
+    const isCompletedMode =
+        items[0]?.is_completed_report == 1 ||
+        String(items[0]?.status ?? '').toLowerCase() === 'completed';
+
+    const labelJenisData = isCompletedMode ? 'tugas selesai' : 'tugas terlambat';
+    const headerKolomAkhir = isCompletedMode ? 'Status' : 'Keterlambatan';
+
+    const rowsHtml = items.map((row) => {
+        const isRowCompleted =
+            isCompletedMode || String(row.status ?? '').toLowerCase() === 'completed';
+
+        const kolomAkhirHtml = isRowCompleted
+            ? `<span class="inline-block px-2 py-0.5 text-xs font-semibold rounded bg-green-100 text-green-700">${row.status ?? 'completed'}</span>`
+            : `<span class="font-semibold text-red-600">${row.days_late ?? 0} hari</span>`;
+
+        return `
+            <tr class="border-b">
+                <td class="p-2">${row.employee_name ?? '-'}</td>
+                <td class="p-2">${row.department ?? '-'}</td>
+                <td class="p-2">${row.task_title ?? '-'}</td>
+                <td class="p-2">${row.due_date ?? '-'}</td>
+                <td class="p-2">${kolomAkhirHtml}</td>
+            </tr>
+        `;
+    }).join('');
 
     container.innerHTML = `
         <div class="text-sm text-gray-700 mb-2">
-            Menampilkan <strong>${items.length}</strong> tugas terlambat untuk perintah: "<em>${transcriptText}</em>"
+            Menampilkan <strong>${items.length}</strong> ${labelJenisData} untuk perintah: "<em>${transcriptText}</em>"
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border text-sm">
@@ -48,7 +66,7 @@ function renderVoiceReport(items, transcriptText) {
                         <th class="p-2">Divisi</th>
                         <th class="p-2">Judul Tugas</th>
                         <th class="p-2">Deadline</th>
-                        <th class="p-2">Keterlambatan</th>
+                        <th class="p-2">${headerKolomAkhir}</th>
                     </tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
@@ -56,7 +74,9 @@ function renderVoiceReport(items, transcriptText) {
         </div>
     `;
 
-    renderDepartmentChart(items);
+    if (typeof renderDepartmentChart === 'function') {
+        renderDepartmentChart(items);
+    }
 }
 
 function renderDepartmentChart(items) {
