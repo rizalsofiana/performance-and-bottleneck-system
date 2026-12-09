@@ -42,6 +42,4 @@ Route::post('/login', function () {
 // TODO: ganti dengan halaman dashboard SmartHRIS yang sesungguhnya
 // setelah modul dashboard dikonversi ke Blade (saat ini masih placeholder
 // agar redirect setelah login tidak mengarah ke halaman 404).
-Route::get('/dashboard', function () {
-    return view('welcome');
-})->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
