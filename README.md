@@ -119,3 +119,53 @@ Mengubah sistem pemantauan dari reaktif menjadi proaktif 24/7 untuk memantau tin
             - n8n akan mengirimkan surat ke email yang bersangkutan
             - sistem menyimpan status log pengiriman ke database
             - Selesai
+
+# Implementasi Voice Command (Laravel sebagai proxy ke n8n)
+
+Alur teknis yang diimplementasikan:
+
+```
+[Browser] Web Speech API -> transcript
+    -> fetch POST /voice-query (session + CSRF Laravel)
+[Laravel] VoiceQueryController@store
+    -> Http::post(N8N_VOICE_WEBHOOK_URL, { transcript, user_id, role, department })
+    -> simpan audit trail ke voice_query_logs
+    -> balas JSON ke browser
+[Browser] render ulang tabel/Chart.js dari hasil JSON
+```
+
+Alasan memilih Laravel sebagai proxy (bukan browser memanggil webhook n8n secara langsung):
+tidak perlu setting CORS di n8n, webhook tidak terekspos ke publik, dan audit log
+`voice_query_logs` konsisten tercatat dari satu tempat terpusat.
+
+**Kontrak request** (Laravel -> n8n webhook):
+```json
+{
+  "transcript": "tampilkan tugas overdue minggu ini",
+  "user_id": 1,
+  "role": "director",
+  "department": "Direksi"
+}
+```
+
+**Kontrak response yang diharapkan** (n8n -> Laravel):
+```json
+{
+  "parsed_intent": "overdue_this_week",
+  "query_params": { "period": "this_week" },
+  "results": [
+    { "task_code": "PRJ-2026-001", "title": "Contoh tugas", "status": "overdue" }
+  ]
+}
+```
+`result_count` dihitung otomatis oleh Laravel dari panjang array `results` sebelum disimpan ke `voice_query_logs`.
+
+**Catatan penting soal webhook n8n:**
+URL `http://localhost:5678/webhook-test/hr-voice-report` adalah *Test Webhook URL* —
+hanya aktif satu kali setiap kali tombol **"Listen for test event"** ditekan di editor
+workflow n8n. Untuk pemakaian normal/berkelanjutan, **Activate** workflow-nya di n8n,
+lalu ganti nilai `N8N_VOICE_WEBHOOK_URL` di `.env` ke Production URL
+(`http://localhost:5678/webhook/hr-voice-report`, tanpa `-test`).
+
+**Akses fitur**: hanya role `director` dan `hr_hod` yang dapat memanggil `/voice-query`
+(middleware `role:director,hr_hod`), sesuai konteks fitur ini untuk pimpinan/HR.

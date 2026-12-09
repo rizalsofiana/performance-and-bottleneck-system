@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'n8n' => [
+        // URL webhook n8n untuk fitur Voice Command. Gunakan Test Webhook URL
+        // (/webhook-test/...) hanya saat workflow dibuka & "Listen for test
+        // event" ditekan di editor n8n. Untuk pemakaian normal, Activate
+        // workflow-nya lalu pindah ke Production URL (/webhook/...).
+        'voice_webhook_url' => env('N8N_VOICE_WEBHOOK_URL'),
+    ],
+
 ];

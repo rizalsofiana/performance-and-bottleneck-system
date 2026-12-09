@@ -2,7 +2,7 @@ volumes:
   n8n_data:
     external: false
 
-services:
+services:     
   n8n:
     image: n8nio/n8n:latest
     restart: always
