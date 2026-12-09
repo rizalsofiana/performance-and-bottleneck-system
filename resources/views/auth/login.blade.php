@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', 'Masuk')
+@section('title', 'Masuk - ' . config('app.name', 'SmartHRIS'))
 
 @section('content')
 {{-- Soft ambient gradient di latar belakang --}}
@@ -33,15 +33,29 @@
             <p class="mt-0.5 text-xs text-slate-500">Masukkan NIK pegawai atau email institusi resmi Anda untuk melanjutkan.</p>
         </div>
 
-        {{-- Pesan Error Validasi / Auth --}}
+        {{-- Pesan Status / Error Validasi / Auth --}}
+        @if (session('status'))
+            <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
+                {{ session('status') }}
+            </div>
+        @endif
+
         @if ($errors->any())
-            <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
-                {{ $errors->first() }}
+            <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 space-y-1">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
             </div>
         @endif
 
         {{-- Form Login --}}
-        <form method="POST" action="{{ route('login') }}" class="space-y-4">
+        @php
+            $loginAction = \Illuminate\Support\Facades\Route::has('login.store')
+                ? route('login.store')
+                : route('login');
+        @endphp
+
+        <form method="POST" action="{{ $loginAction }}" class="space-y-4">
             @csrf
 
             {{-- NIK / Email --}}
@@ -76,7 +90,7 @@
                     <label for="password" class="block text-xs font-semibold text-slate-800">
                         Kata Sandi
                     </label>
-                    @if (Route::has('password.request'))
+                    @if (\Illuminate\Support\Facades\Route::has('password.request'))
                         <a href="{{ route('password.request') }}" class="text-xs font-medium text-[#0038a8] hover:underline">
                             Lupa Kata Sandi?
                         </a>
