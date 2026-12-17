@@ -16,7 +16,24 @@
 <body class="bg-gray-100 text-gray-900 antialiased">
     <nav class="bg-white shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
-            <span class="font-semibold text-lg">Performance &amp; Bottleneck System</span>
+            <div class="flex items-center gap-6">
+                <a href="{{ route('dashboard') }}" class="font-semibold text-lg text-gray-900">
+                    Performance &amp; Bottleneck System
+                </a>
+
+                @auth
+                    <div class="flex items-center gap-4 text-sm">
+                        <a href="{{ route('dashboard') }}"
+                           class="{{ request()->routeIs('dashboard') ? 'font-semibold text-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                            Dashboard
+                        </a>
+                        <a href="{{ route('tasks.index') }}"
+                           class="{{ request()->routeIs('tasks.*') ? 'font-semibold text-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                            Daftar Tugas
+                        </a>
+                    </div>
+                @endauth
+            </div>
 
             @auth
                 <div class="flex items-center gap-4">
