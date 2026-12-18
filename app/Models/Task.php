@@ -43,4 +43,14 @@ class Task extends Model
     {
         return $this->hasMany(BottleneckLog::class);
     }
+
+    /**
+     * Riwayat pengajuan blocker & proteksi SLA untuk tugas ini.
+     *
+     * @return HasMany<BlockerRequest, $this>
+     */
+    public function blockerRequests(): HasMany
+    {
+        return $this->hasMany(BlockerRequest::class);
+    }
 }
