@@ -41,6 +41,10 @@ return [
         // event" ditekan di editor n8n. Untuk pemakaian normal, Activate
         // workflow-nya lalu pindah ke Production URL (/webhook/...).
         'voice_webhook_url' => env('N8N_VOICE_WEBHOOK_URL'),
+
+        // URL webhook opsional n8n untuk mengirim notifikasi Telegram saat
+        // HR/HoD atau Direktur melakukan Reassign PIC di Pusat Mitigasi.
+        'reassign_webhook_url' => env('N8N_REASSIGN_WEBHOOK_URL'),
     ],
 
 ];
