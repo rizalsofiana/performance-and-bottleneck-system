@@ -55,8 +55,9 @@ class SlaReportController extends Controller
         return response()->streamDownload(function () use ($breachedTasks) {
             $handle = fopen('php://output', 'w');
 
-            // UTF-8 BOM supaya Excel langsung membaca karakter UTF-8 dengan benar
-            fwrite($handle, "\xEF\xBB\xBF");
+            // Beri tahu Microsoft Excel agar selalu memisahkan kolom memakai titik koma (;)
+            // baik di Windows regional Indonesia maupun US/Inggris.
+            fwrite($handle, "sep=;\r\n");
 
             fputcsv($handle, [
                 'Kode Tugas',
@@ -68,11 +69,18 @@ class SlaReportController extends Controller
                 'Tanggal Selesai',
                 'Status',
                 'Keterlambatan (Hari)',
-            ]);
+            ], ';');
 
             foreach ($breachedTasks as $item) {
                 /** @var Task $task */
                 $task = $item['task'];
+
+                $statusLabel = match ($task->status) {
+                    'in_progress' => 'In Progress',
+                    'completed' => 'Completed',
+                    'overdue' => 'Overdue',
+                    default => 'Pending',
+                };
 
                 fputcsv($handle, [
                     $task->task_code ?? '-',
@@ -80,11 +88,11 @@ class SlaReportController extends Controller
                     $task->project_name ?? '-',
                     $task->employee?->name ?? '-',
                     $task->employee?->department ?? '-',
-                    $task->due_date?->toDateString() ?? '-',
-                    $task->completion_date?->toDateString() ?? '-',
-                    $task->status,
+                    $task->due_date?->format('d/m/Y') ?? '-',
+                    $task->completion_date?->format('d/m/Y') ?? '-',
+                    $statusLabel,
                     $item['delay_days'],
-                ]);
+                ], ';');
             }
 
             fclose($handle);

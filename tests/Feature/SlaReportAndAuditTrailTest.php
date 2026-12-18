@@ -89,7 +89,9 @@ class SlaReportAndAuditTrailTest extends TestCase
         $csvResponse = $this->actingAs($director)->get('/reports/sla/export-csv?department=IT');
         $csvResponse->assertOk();
         $csvResponse->assertHeader('content-type', 'text/csv; charset=UTF-8');
-        $this->assertStringContainsString('Migrasi Core Payment', $csvResponse->streamedContent());
+        $csvContent = $csvResponse->streamedContent();
+        $this->assertStringStartsWith('sep=;', $csvContent);
+        $this->assertStringContainsString('Migrasi Core Payment', $csvContent);
     }
 
     public function test_hr_hod_audit_trail_is_scoped_to_own_department_and_supports_filters(): void
