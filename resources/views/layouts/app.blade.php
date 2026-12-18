@@ -14,7 +14,7 @@
 </head>
 
 <body class="bg-gray-100 text-gray-900 antialiased">
-    <nav class="bg-white shadow-sm">
+    <nav class="bg-white shadow-sm print:hidden">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
             <div class="flex items-center gap-6">
                 <a href="{{ route('dashboard') }}" class="font-semibold text-lg text-gray-900">
@@ -31,6 +31,28 @@
                            class="{{ request()->routeIs('tasks.*') ? 'font-semibold text-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
                             Daftar Tugas
                         </a>
+                        <a href="{{ route('blockers.index') }}"
+                           class="{{ request()->routeIs('blockers.*') ? 'font-semibold text-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                            Pengajuan Blocker
+                        </a>
+                        @if (auth()->user()->isDirector() || auth()->user()->isHrOrHod())
+                            <a href="{{ route('employees.index') }}"
+                               class="{{ request()->routeIs('employees.*') ? 'font-semibold text-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                                Karyawan
+                            </a>
+                            <a href="{{ route('mitigation.index') }}"
+                               class="{{ request()->routeIs('mitigation.*') ? 'font-semibold text-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                                Mitigasi &amp; Eskalasi
+                            </a>
+                            <a href="{{ route('reports.sla') }}"
+                               class="{{ request()->routeIs('reports.*') ? 'font-semibold text-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                                Laporan SLA
+                            </a>
+                            <a href="{{ route('audit-trail.index') }}"
+                               class="{{ request()->routeIs('audit-trail.*') ? 'font-semibold text-blue-600' : 'text-gray-600 hover:text-gray-900' }}">
+                                Audit Trail
+                            </a>
+                        @endif
                     </div>
                 @endauth
             </div>
