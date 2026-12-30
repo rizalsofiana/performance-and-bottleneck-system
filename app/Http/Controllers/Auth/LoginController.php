@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Employee;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,17 +21,37 @@ class LoginController extends Controller
 
     /**
      * Proses autentikasi user.
+     *
+     * Input "email" pada form bisa berupa email akun login (users.email)
+     * ATAU NIK pegawai (employees.nik). Kolom nik hanya ada di tabel
+     * employees, bukan di users, sehingga jika input bukan format email,
+     * sistem mencari employees.nik lalu me-resolve email akun login melalui
+     * relasi employees -> users sebelum memanggil Auth::attempt().
      */
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string'],
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        $login = trim($credentials['email']);
+
+        if (! filter_var($login, FILTER_VALIDATE_EMAIL)) {
+            $employee = Employee::query()->where('nik', $login)->with('user')->first();
+
+            if (! $employee || ! $employee->user) {
+                return back()->withErrors([
+                    'email' => 'NIK pegawai atau Email yang dimasukkan salah.',
+                ])->onlyInput('email');
+            }
+
+            $login = $employee->user->email;
+        }
+
+        if (! Auth::attempt(['email' => $login, 'password' => $credentials['password']], $request->boolean('remember'))) {
             return back()->withErrors([
-                'email' => 'Email atau password yang dimasukkan salah.',
+                'email' => 'NIK pegawai atau Email yang dimasukkan salah.',
             ])->onlyInput('email');
         }
 

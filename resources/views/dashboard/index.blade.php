@@ -97,7 +97,7 @@
                             <td class="py-2 pr-4">{{ $task->task_code ?? '-' }}</td>
                             <td class="py-2 pr-4">{{ $task->title }}</td>
                             <td class="py-2 pr-4">{{ $task->employee?->name }}</td>
-                            <td class="py-2 pr-4">{{ $task->employee?->department }}</td>
+                            <td class="py-2 pr-4">{{ $task->employee?->departmentRecord?->name ?? $task->employee?->department }}</td>
                             <td class="py-2 pr-4 text-red-600">{{ $task->due_date->format('d M Y') }}</td>
                         </tr>
                     @endforeach

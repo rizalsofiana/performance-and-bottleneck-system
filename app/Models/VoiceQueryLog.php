@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'raw_transcript', 'parsed_intent', 'query_params', 'result_count', 'created_at'])]
+#[Fillable(['user_id', 'raw_transcript', 'parsed_intent', 'query_params', 'result_count', 'execution_ms', 'status', 'error_message', 'created_at'])]
 #[Table('voice_query_logs')]
 class VoiceQueryLog extends Model
 {
@@ -22,6 +22,9 @@ class VoiceQueryLog extends Model
         'parsed_intent',
         'query_params',
         'result_count',
+        'execution_ms',
+        'status',
+        'error_message',
         'created_at',
     ];
 

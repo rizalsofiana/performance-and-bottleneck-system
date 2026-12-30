@@ -26,6 +26,7 @@ class VoiceQueryController extends Controller
 
         $user = $request->user();
         $webhookUrl = config('services.n8n.voice_webhook_url');
+        $startedAt = microtime(true);
 
         if (empty($webhookUrl)) {
             return response()->json([
@@ -38,7 +39,7 @@ class VoiceQueryController extends Controller
                 'transcript' => $validated['transcript'],
                 'user_id' => $user->id,
                 'role' => $user->role,
-                'department' => $user->employee?->department,
+                'department' => $user->employee?->departmentRecord?->name ?? $user->employee?->department,
             ]);
         } catch (ConnectionException $e) {
             Log::warning('Gagal menghubungi webhook n8n voice command.', ['error' => $e->getMessage()]);
@@ -76,6 +77,7 @@ class VoiceQueryController extends Controller
         }
 
         $resultCount = is_countable($results) ? count($results) : null;
+        $executionMs = (int) round((microtime(true) - $startedAt) * 1000);
 
         VoiceQueryLog::create([
             'user_id' => $user->id,
@@ -83,6 +85,8 @@ class VoiceQueryController extends Controller
             'parsed_intent' => $parsedIntent,
             'query_params' => $queryParams,
             'result_count' => $resultCount,
+            'execution_ms' => $executionMs,
+            'status' => 'success',
             'created_at' => now(),
         ]);
 

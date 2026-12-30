@@ -51,11 +51,25 @@ Mengubah sistem pemantauan dari reaktif menjadi proaktif 24/7 untuk memantau tin
     - created_at - timestamp
     - updated_at - timestamp
 
-2. Tabel employees
+    > Catatan autentikasi: kolom `nik` **tidak ada** pada tabel `users`, hanya
+    > ada di `employees.nik`. Form login menerima NIK pegawai ATAU email;
+    > jika input bukan format email, `LoginController` akan mencari
+    > `employees.nik` lalu me-resolve email akun login melalui relasi
+    > `employees -> users` sebelum memanggil `Auth::attempt()`.
+
+2. Tabel departments (standarisasi penamaan divisi)
+    - id - bigint unsigned
+    - name - varchar(50), unique -- nama divisi yang sudah distandarkan, dipakai untuk dropdown
+    - manager_employee_id - bigint unsigned, nullable, FK ke employees.id -- manager/kepala divisi
+    - created_at - timestamp
+    - updated_at - timestamp
+
+3. Tabel employees
     - id - bigint unsigned
     - nik - varchar(30)
     - name - varchar(100)
-    - department - varchar(50) -- diindeks untuk mempercepat agregasi grafik per divisi
+    - department - varchar(50) -- kolom lama (free text), dipertahankan sementara untuk backward compatibility
+    - department_id - bigint unsigned, nullable, FK ke departments.id -- menggantikan `department` secara bertahap, disinkronkan otomatis via model event `Employee::booted()` setiap kolom `department` diubah
     - position - varchar(50)
     - email - varchar(100)
     - telegram_chat_id - varchar(50)
@@ -63,35 +77,104 @@ Mengubah sistem pemantauan dari reaktif menjadi proaktif 24/7 untuk memantau tin
     - created_at - timestamp
     - updated_at - timestamp
 
-3. Tabel tasks
+4. Tabel tasks
     - id - bigint unsigned
     - task_code - varchar(30), unique -- kode unik tugas, contoh: PRJ-2026-081
     - title - varchar(150)
     - project_name - varchar(150) -- nama proyek terkait tugas, contoh: Portal Core Redesign
     - description - text
     - employee_id - bigint unsigned, FK ke employees.id
+    - assigned_by - bigint unsigned, nullable, FK ke employees.id -- karyawan/atasan yang memberikan tugas
     - assigned_date - date
     - due_date - date
-    - completion_date - date
-    - status - enum(pending, in_progress, completed, overdue) -- diindeks bersama due_date untuk mempercepat scan cron n8n jam 08:00
+    - completion_date - date -- diindeks tersendiri untuk mempercepat laporan Evaluasi Kinerja/KPI
+    - status - enum(pending, in_progress, completed, overdue) -- diindeks bersama due_date untuk mempercepat scan cron n8n jam 08:00, serta diindeks bersama employee_id untuk dashboard staff
+    - priority - enum(low, medium, high, urgent), default medium
     - created_at - timestamp
     - updated_at - timestamp
 
-4. Tabel bottleneck_logs
+5. Tabel task_blockers (hambatan tugas, terpisah dari riwayat notifikasi)
     - id - bigint unsigned
     - task_id - bigint unsigned, FK ke tasks.id
-    - escalation_level - enum(warning_sent, pdf_generated, resolved)
+    - reported_by - bigint unsigned, nullable, FK ke employees.id
+    - blocker_category - enum(resource, dependency, technical, approval, external, other)
+    - reason - text -- alasan/detail hambatan
+    - action_plan - text, nullable -- rencana tindak lanjut
+    - status - enum(open, in_progress, resolved)
+    - resolved_at - timestamp, nullable
+    - created_at - timestamp
+    - updated_at - timestamp
+
+6. Tabel kpi_targets (menu Evaluasi Kinerja)
+    - id - bigint unsigned
+    - employee_id - bigint unsigned, FK ke employees.id
+    - period_label - varchar(20) -- contoh: 2026-Q4
+    - period_start - date
+    - period_end - date
+    - kpi_name - varchar(150)
+    - weight - decimal(5,2) -- bobot KPI dalam persen
+    - target_value - decimal(10,2), nullable
+    - achieved_value - decimal(10,2), nullable
+    - score - decimal(5,2), nullable -- (capaian/target) * bobot
+    - created_at - timestamp
+    - updated_at - timestamp
+
+7. Tabel performance_reviews (menu Evaluasi Kinerja)
+    - id - bigint unsigned
+    - employee_id - bigint unsigned, FK ke employees.id
+    - reviewer_id - bigint unsigned, nullable, FK ke users.id -- atasan yang melakukan review
+    - period_label - varchar(20)
+    - period_start - date
+    - period_end - date
+    - overall_score - decimal(5,2), nullable
+    - review_notes - text, nullable
+    - status - enum(draft, submitted, acknowledged)
+    - reviewed_at - timestamp, nullable
+    - created_at - timestamp
+    - updated_at - timestamp
+
+8. Tabel escalation_settings (menu Pengaturan)
+    - id - bigint unsigned
+    - warning_threshold_days - tinyint unsigned, default 1 -- ambang hari overdue untuk peringatan Telegram
+    - critical_threshold_days - tinyint unsigned, default 3 -- ambang hari overdue untuk eskalasi kritis (PDF+Email)
+    - cron_schedule - varchar(50), default "0 8 * * *" -- jadwal cron n8n
+    - telegram_enabled - boolean, default true
+    - email_enabled - boolean, default true
+    - telegram_message_template - text, nullable
+    - email_message_template - text, nullable
+    - updated_by - bigint unsigned, nullable, FK ke users.id
+    - created_at - timestamp
+    - updated_at - timestamp
+
+9. Tabel report_exports (opsional, audit trail ekspor laporan)
+    - id - bigint unsigned
+    - user_id - bigint unsigned, nullable, FK ke users.id
+    - export_type - enum(csv, excel, pdf)
+    - filters - json, nullable
+    - file_path - varchar(255), nullable
+    - exported_at - timestamp
+
+10. Tabel bottleneck_logs
+    - id - bigint unsigned
+    - task_id - bigint unsigned, FK ke tasks.id
+    - escalation_level - enum(telegram_warning, email_critical, resolved) -- diselaraskan dengan 2 jalur eskalasi n8n: telegram_warning (overdue 1-2 hari) dan email_critical (overdue >=3 hari, surat PDF via email)
     - channel_used - varchar(30)
     - message_payload - text
+    - delivery_status - enum(pending, sent, failed), default pending
+    - sent_at - timestamp, nullable
+    - error_message - text, nullable
     - created_at - timestamp
 
-5. Tabel voice_query_logs (audit trail fitur Voice Command)
+11. Tabel voice_query_logs (audit trail fitur Voice Command)
     - id - bigint unsigned
     - user_id - bigint unsigned, nullable, FK ke users.id -- pengguna yang mengucapkan perintah
     - raw_transcript - text -- hasil Speech-to-Text mentah dari browser
     - parsed_intent - varchar(100), nullable -- intent/kata kunci hasil parsing n8n, contoh: overdue_this_week
     - query_params - json, nullable -- parameter hasil parsing n8n untuk query (periode, divisi, dll)
     - result_count - int unsigned, nullable -- jumlah hasil yang dikembalikan ke dashboard
+    - execution_ms - int unsigned, nullable -- durasi eksekusi (Laravel -> n8n -> response) dalam milidetik, untuk evaluasi latency
+    - status - enum(success, failed), default success -- status hasil eksekusi perintah suara
+    - error_message - varchar(255), nullable
     - created_at - timestamp
 
 # Contoh alur beberapa fitur yang ada pada sistem

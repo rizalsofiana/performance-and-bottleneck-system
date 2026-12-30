@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\User;
 use App\Models\VoiceQueryLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -120,7 +121,7 @@ class VoiceQueryControllerTest extends TestCase
         config(['services.n8n.voice_webhook_url' => 'http://localhost:5678/webhook-test/hr-voice-report']);
 
         Http::fake(function () {
-            throw new \Illuminate\Http\Client\ConnectionException('Connection refused');
+            throw new ConnectionException('Connection refused');
         });
 
         $employee = Employee::factory()->create();

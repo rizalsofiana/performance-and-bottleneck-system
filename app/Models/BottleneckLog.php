@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['task_id', 'escalation_level', 'channel_used', 'message_payload', 'created_at'])]
+#[Fillable(['task_id', 'escalation_level', 'channel_used', 'message_payload', 'delivery_status', 'sent_at', 'error_message', 'created_at'])]
 #[Table('bottleneck_logs')]
 class BottleneckLog extends Model
 {
@@ -20,6 +20,7 @@ class BottleneckLog extends Model
     {
         return [
             'created_at' => 'datetime',
+            'sent_at' => 'datetime',
         ];
     }
 
